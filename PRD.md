@@ -2,7 +2,7 @@
 
 > PDF / Markdown 학습 자료를 로컬 LLM (LM Studio + Qwen3.5) 으로 빠르게 요약·정리하는 개인용 CLI 도구. 본 버전은 개인 프로젝트로만 사용한다.
 
-**버전**: 0.1.2 (런타임 LM Studio 확정)
+**버전**: 0.1.3 (Reasoning model 인지)
 **작성일**: 2026-05-12
 **최근 수정일**: 2026-05-12
 **상태**: 🟢 개발 시작 (Phase 0 진입 직전)
@@ -218,7 +218,7 @@ model: qwen/qwen3.5-9b
 
 **입력**: PDF 또는 MD 파일
 **출력**: Q&A 마크다운 (또는 `--format anki` 시 CSV `Front,Back,Tags`)
-**처리**: OpenAI-compat `response_format={"type":"json_object"}` 강제 (LM Studio) → 포맷 변환. 실패 시 PRD §7 폴백 트리(재시도 → 정규식 fallback).
+**처리**: OpenAI-compat `response_format={"type":"json_object"}` 강제 (LM Studio) → 포맷 변환. **주의**: 기본 모델이 reasoning model이라 `message.reasoning_content`가 별도 필드로 분리됨 — Phase 5(T5.1) 진입 시 JSON 출력에 reasoning이 새지 않는지 실측 필요. 실패 시 PRD §7 폴백 트리(재시도 → 정규식 fallback).
 
 **옵션**:
 
@@ -269,7 +269,7 @@ LLM 호출 실패 시 단순 재시도 대신 실패 원인별 대응:
 
 | 영역        | 선택                       | 이유            |
 | ----------- | -------------------------- | --------------- |
-| LLM 메인    | `qwen/qwen3.5-9b` (LM Studio LOADED) | Q4_K_M 6.55GB. 16GB VRAM 충분, 폴리글랏 |
+| LLM 메인    | `qwen/qwen3.5-9b` (LM Studio LOADED, **reasoning model**) | Q4_K_M 6.55GB. 16GB VRAM 충분, 폴리글랏. 응답에 `message.reasoning_content` 별도 필드 + `completion_tokens_details.reasoning_tokens` 노출 (T0.2 실측: 701토큰 중 669가 thinking) |
 | LLM 한국어 fallback | `exaone4` 또는 `qwen3.5:14b` | 한국어 품질 벤치는 **백로그로 분리** (사용자 결정 #1, 2026-05-12). MVP는 단일 모델 운영 |
 | LLM 런타임  | **LM Studio** (OpenAI-compat at `http://localhost:1234/v1`) | 로컬 모델 서빙. 사전 조건: LM Studio 서버 ON + 모델 LOADED. 모델 ID는 `/v1/models` 응답의 `id` 그대로 사용 |
 | LLM 통신    | `openai` SDK + `base_url` 토글 | 표준 인터페이스. base_url 한 줄 변경으로 LM Studio / Ollama / Anthropic-compat 모두 swap. v0.3 Claude 연동도 동일 패턴 |
@@ -313,6 +313,7 @@ LLM 호출 실패 시 단순 재시도 대신 실패 원인별 대응:
 - ✅ 평균 20~100페이지 (PDF), 임의 크기 (MD)
 - ✅ LM Studio 안정 동작 (Windows 11) — 서버 ON + `qwen/qwen3.5-9b` LOADED 상태 유지
 - ⚠️ Qwen 3.5-9B의 한국어 요약 품질 — 정량 벤치는 **백로그로 분리** (사용자 결정 #1, 2026-05-12). MVP는 정성 판단으로 운영
+- ⚠️ **Reasoning model 특성** (T0.2 2026-05-12 발견): 응답의 95%(701토큰 중 669)가 thinking 토큰. `message.reasoning_content` 필드 분리. Phase 5(JSON 모드 — reasoning 누설 여부) / Phase 6(`reasoning_tokens` 별도 추적 여부)에 영향. Phase 1·2 summarize는 `message.content`만 사용하므로 영향 없음
 
 ### Risks
 
@@ -420,6 +421,11 @@ STDC_AUTO_COPY=false
 ---
 
 ## 12. 변경 이력
+
+### v0.1.3 (2026-05-12)
+
+- **Reasoning model 인지** (T0.2 Phase 0 sanity check에서 발견): `qwen/qwen3.5-9b`가 chat/completions 응답에 `message.reasoning_content` 별도 필드 + `completion_tokens_details.reasoning_tokens`를 노출. 실측 669/701토큰(95%)이 thinking. §6 F3·§8 메인 행·§10 Assumptions에 반영
+- `usage.prompt_tokens` / `usage.completion_tokens`가 LM Studio에서 정상 채워짐 확인 (T0.2). ROADMAP·task.md에 반영, T6.3 의존성 일부 해제
 
 ### v0.1.2 (2026-05-12)
 

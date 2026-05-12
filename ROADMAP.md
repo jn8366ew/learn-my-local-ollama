@@ -1,8 +1,8 @@
 # ROADMAP — Study Companion (`stdc`)
 
-> PRD.md v0.1.2 (2026-05-12) 기반 개발 로드맵. **PRD가 단일 진실원천**이므로 본 문서는 PRD §번호로 가리키며, 내용을 복사하지 않는다. CLAUDE.md Working Principles 5개를 모든 단계에서 준수한다.
+> PRD.md v0.1.3 (2026-05-12) 기반 개발 로드맵. **PRD가 단일 진실원천**이므로 본 문서는 PRD §번호로 가리키며, 내용을 복사하지 않는다. CLAUDE.md Working Principles 5개를 모든 단계에서 준수한다.
 >
-> **로드맵 버전**: 0.2.0 / **작성일**: 2026-05-12 / **상태**: 🟢 Phase 0 진입 직전 (LLM 런타임/SDK/Python 확정 완료)
+> **로드맵 버전**: 0.2.1 / **작성일**: 2026-05-12 / **상태**: 🟢 Phase 0 완료, Phase 1 진입 가능
 
 ---
 
@@ -173,6 +173,25 @@ curl http://localhost:1234/v1/chat/completions `
 - 4K는 작은 편 → 거의 모든 PDF가 청크 분할 경로로 진입(Phase 2 청킹 로직이 메인 경로). 추후 GUI에서 32K로 올리면 `.env`도 즉시 갱신.
 - 추측 (근거 명시 — CLAUDE.md Principle #2): 32K 까지는 Q4_K_M 9B + 16GB VRAM에서 안전할 가능성이 높음 (Q4 기준 KV 캐시는 토큰당 대략 수십 KB → 32K × 헤드 수 × 레이어 수 = 1~2GB 추가 추정). **실측 필요** — 백로그 항목으로 분리.
 
+#### 0.4.6. T0.2에서 발견된 모델 특성 — **Reasoning model**
+
+`qwen/qwen3.5-9b`는 reasoning model (T0.2 2026-05-12 실측). `chat/completions` 응답 구조에 다음이 추가됨:
+
+- `choices[0].message.reasoning_content` — thinking 본문 (별도 필드)
+- `choices[0].message.content` — 최종 사용자 응답 (prefix `\n\n` 붙음)
+- `usage.completion_tokens_details.reasoning_tokens` — T0.2 실측 669/701 (95%)
+- `usage.prompt_tokens` / `usage.completion_tokens` 둘 다 정상 채워짐 ← T6.3 의존성 일부 해제
+
+Phase별 영향:
+
+| Phase | 영향 | 대응 |
+|---|---|---|
+| Phase 1·2 (summarize) | `message.content`만 쓰면 안전 — 자동 분리됨 | 그대로 진행 |
+| Phase 5 (flashcards JSON) | `response_format=json_object` 시 reasoning이 JSON 안에 새는지 vs `reasoning_content`로 분리되는지 미확인 | **T5.1에서 정밀 실측** — 새면 추가 처리, 안 새면 그대로 |
+| Phase 6 (토큰 측정) | `completion_tokens`에 reasoning이 포함됨 (포함된 총합) | **Q11**: SQLite에 `reasoning_tokens` 별도 컬럼 vs 합산 |
+
+PRD §6 F3, §8 메인 행, §10 Assumptions에 반영 (PRD v0.1.3).
+
 ### 0.5. `.env.example` 생성
 
 PRD v0.1.2 §11에 맞춰 6개 키:
@@ -319,6 +338,7 @@ tests/samples/*.md
     - 2차: 응답이 깨졌으면 동일 요청 1회 재시도 (LLM 비결정성)
     - 3차: 그래도 실패 시 정규식 fallback + 한국어 경고 메시지 (CLAUDE.md Principle #3 — 우회임을 명시)
     - `response_format={"type":"json_schema",...}` (구조화 JSON) 지원 여부는 모델/LM Studio 버전에 따라 다름 → 실측 필요. 미지원이면 프롬프트 가이드(스키마 예시 제시) + 위 3단계.
+    - **Reasoning model 특이사항** (0.4.6 참조): 기본 모델이 reasoning model이라 `response_format=json_object` 강제 시 reasoning이 JSON 바깥(`message.reasoning_content`)으로 분리되는지, JSON 안으로 섞이는지 **별도 실측 필요**. 분리 시 `message.content`만 파싱하면 OK. 섞이면 추가 후처리.
   - Anki CSV 포맷: `Front,Back,Tags` 3컬럼 (PRD §6 F3 명시). 한국어/쉼표/줄바꿈 이스케이프 처리 필수.
 - **PRD 리스크 연결**: §10 "JSON 파싱 실패 (낮/작)" → schema 강제 + 정규식 fallback. 정규식 fallback은 최후 수단, 발생 시 한국어 경고 메시지 출력 (CLAUDE.md Principle #3 — 우회임을 명시).
 
@@ -341,7 +361,7 @@ tests/samples/*.md
   - `docs/decisions/` — ADR 3개 (PRD §11 명시: `001-model-choice.md`, `002-chunk-strategy.md`, `003-cli-name-stdc.md`)
 - **핵심 결정 포인트**:
   - 골든셋 회귀 판정 기준: 정확도 자동 측정은 v0.3+ (PRD §5 Out of Scope: "평가 자동화"). MVP에선 사람 눈으로 정성 확인 + "에러 없이 끝까지 통과"가 합격선.
-  - 토큰 측정: `openai` SDK 응답의 `usage.prompt_tokens` / `usage.completion_tokens`를 그대로 SQLite `tokens_in` / `tokens_out`에 저장. LM Studio는 OpenAI-compat로 이 필드를 채우는 것으로 알려져 있으나 스모크 테스트로 실측 필요.
+  - 토큰 측정: `openai` SDK 응답의 `usage.prompt_tokens` / `usage.completion_tokens`를 그대로 SQLite `tokens_in` / `tokens_out`에 저장. **T0.2 실측 확인됨** — LM Studio가 두 필드를 정상 채움(`prompt_tokens=21, completion_tokens=701`). 단 reasoning model 특성상 `completion_tokens`에 `reasoning_tokens`가 포함됨 → **Q11**: 별도 컬럼(`reasoning_tokens_in/out`?) vs 합산만 추적 결정 필요.
   - DB 위치: Windows 표준은 `%LOCALAPPDATA%\stdc\history.db` 권장. 근거: 사용자 데이터 디렉터리 관례. **확인 필요**: 프로젝트 폴더 내(`.stdc/history.db`)가 학습 관찰에는 더 편할 수도. 사용자 선호 확인.
 - **PRD 리스크 연결**: §10 전체 → 골든셋이 곧 회귀 검증 도구.
 - **회고 작성**: `docs/retrospective-v0.1.1.md` — 학습한 것, 막힌 것, v0.2로 미루는 것. PRD §2 1순위(학습) 추적 산출물.
@@ -410,6 +430,7 @@ PRD §5의 v0.2/v0.3+ 항목 + 사용자 명시 백로그 항목을 한 곳에 �
 | Q7 | **SQLite DB 위치**: `%LOCALAPPDATA%\stdc\history.db` (Windows 표준) vs 프로젝트 폴더 내 `.stdc/history.db` (관찰 편의)? | Phase 6 | `stdc/storage/history.py` |
 | Q8 | **골든셋 자료**: 본인 학습자료 5개(PDF 3 + MD 2)는 무엇으로 정할 것인가? 사적 자료라 외부 공개 의도 확인 필요 (현재 `.gitignore` 처리). | Phase 6 | `tests/samples/` |
 | Q9 | **LM Studio Context Length 32K 안전성** 실측 — 현재 4096 고정. PDF 길이가 4K를 자주 초과하면 GUI에서 32K로 올리고 `.env` 동기화. VRAM 16GB 한계 안에 들어오는지 확인. | Phase 2 이후 | 청크 분할 빈도 |
+| Q11 | **Reasoning model 토큰 추적**: `qwen/qwen3.5-9b`가 reasoning model이라 `completion_tokens`가 reasoning+answer 합산. SQLite에 `reasoning_tokens` 별도 컬럼을 둘지(완전 추적) vs 합산만(단순)? 또한 Phase 5 JSON 모드에서 reasoning이 JSON 출력에 누설되는지도 T5.1에서 실측. | Phase 5, 6 | T5.1, T6.3 |
 
 ---
 
@@ -443,5 +464,6 @@ PRD §5의 v0.2/v0.3+ 항목 + 사용자 명시 백로그 항목을 한 곳에 �
 
 ## Changelog (로드맵 자체 버전)
 
+- **0.2.1 (2026-05-12)** — Phase 0 완료 후 T0.2 실측에서 **reasoning model 발견** 반영. 0.4.6 섹션 신설(reasoning_content/reasoning_tokens 응답 구조 + Phase별 영향 표). Phase 5 JSON 강제에 reasoning 누설 실측 분기 추가. Phase 6 토큰 측정에 `completion_tokens`가 reasoning 포함된다는 사실 + Q11 결정 메모. Open Question Q11 신규(reasoning_tokens 추적 방식). PRD v0.1.3과 동기화.
 - **0.2.0 (2026-05-12)** — 사용자 환경 검증 결과 반영. LLM 런타임 **LM Studio** + **`openai` SDK** 확정 (Q1/Q2/Q3 해소). Phase 0.4를 Ollama pull/sanity check → LM Studio 서버/LOADED 확인 + `/v1/chat/completions` 검증으로 교체. `.env.example` 키 6종 (`LMSTUDIO_BASE_URL`, `LMSTUDIO_API_KEY`, `STDC_DEFAULT_MODEL`, `STDC_MAX_CONTEXT`, `STDC_VAULT_PATH`, `STDC_AUTO_COPY`). 모델 ID `qwen/qwen3.5-9b` 슬러그 통일. PRD v0.1.2와 동기화. Phase 8+ 백로그에 "Ollama 직접 호출 실험" / "LM Studio lmstudio SDK 실험" / "Anthropic-compat 토글 검증" 추가. Open Question Q9 (Context Length 32K 실측) 신규.
 - **0.1.0 (2026-05-12)** — 최초 작성. PRD v0.1.1 기준. Phase 0~7 + 백로그 + Open Questions 8개. 모델명 검증 결과(`qwen3.5:9b`의 공개 문서 일관성 미확보)와 LLM SDK 선택 분기를 명시. CLAUDE.md Working Principles 5개를 모든 단계에서 따름.

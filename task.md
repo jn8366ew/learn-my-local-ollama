@@ -211,9 +211,11 @@
 > 출처: ROADMAP Phase 5 / PRD §9 Step 6, §6 F3, §7 (JSON 폴백)
 > 목표: Q&A 마크다운/Anki CSV 생성. JSON 강제 + 정규식 fallback.
 
-- [ ] **T5.1** `response_format={"type":"json_schema",...}` 지원 여부 실측 (LM Studio + qwen3.5-9b)
-  - 출처: ROADMAP Phase 5 핵심 결정 포인트 (확인 필요)
-  - DoD: 구조화 JSON 모드(`json_schema`)가 LM Studio + 채택 모델에서 동작하는지 짧은 스크립트로 검증. CLAUDE.md Principle #4 — 결과를 가공 없이 기록. 미지원 시 `json_object` + 프롬프트 가이드(스키마 예시 제시)로 폴백.
+- [ ] **T5.1** `json_schema` 지원 여부 + **reasoning 누설 여부** 실측 (LM Studio + qwen3.5-9b)
+  - 출처: ROADMAP Phase 5 핵심 결정 포인트 + 0.4.6 reasoning model 메모
+  - DoD: 두 가지 실측 (CLAUDE.md Principle #4 — 결과 가공 없이 raw 요청/응답 1쌍 task body에 기록):
+    1. 구조화 JSON 모드(`response_format={"type":"json_schema",...}`)가 동작? 미지원이면 `json_object` + 프롬프트 가이드(스키마 예시)로 폴백.
+    2. **Reasoning 누설**: `json_object` 모드에서 `message.reasoning_content`로 분리되는지(예상, T0.2 0.4.6 참조) vs JSON 본문에 섞이는지. 분리면 `message.content`만 파싱. 섞이면 후처리 추가.
   - 의존성: T3.3
 
 - [ ] **T5.2** `stdc/core/llm.py`에 JSON 호출 헬퍼 추가 (3단계 폴백)
@@ -261,9 +263,12 @@
   - DoD: 각 명령 시작 시 `jobs` row 추가(`status='pending'`, `started_at`, `source_hash` SHA256, `params_json`). 종료 시 `finished_at`, `status='success'|'failed'`, `error_text`(실패 시), `output_path`(있을 시) 업데이트.
   - 의존성: T6.1, T3.9, T4.6, T5.6
 
-- [ ] **T6.3** 토큰 측정 — `usage.prompt_tokens` / `usage.completion_tokens` LM Studio 실측 후 저장
-  - 출처: ROADMAP Phase 6 핵심 결정 포인트
-  - DoD: openai SDK 응답의 `usage.prompt_tokens` / `usage.completion_tokens`가 LM Studio에서 채워지는지 실측 (확인 필요 — CLAUDE.md Principle #1). 채워지면 그대로 `tokens_in` / `tokens_out`에 저장. 안 채워지면 T2.1 토큰 측정 방식으로 대체 + 추정임을 SQLite에 메모.
+- [ ] **T6.3** 토큰 측정 — `usage.prompt_tokens` / `usage.completion_tokens` 저장 + reasoning_tokens 처리 결정
+  - 출처: ROADMAP Phase 6 핵심 결정 포인트 + 0.4.6 reasoning model 메모
+  - 사전 확인 (2026-05-12 T0.2 실측): LM Studio가 `usage.prompt_tokens=21, completion_tokens=701`로 정상 채움 ✓. 추정 fallback 불필요.
+  - DoD: 두 가지:
+    1. `usage.prompt_tokens` / `usage.completion_tokens` → SQLite `tokens_in` / `tokens_out`에 저장.
+    2. **확인 필요 (Q11)**: `completion_tokens`에 reasoning_tokens가 포함됨(T0.2: 669/701, 95%). `reasoning_tokens` 별도 컬럼(`reasoning_tokens_out`?) vs 합산만 추적 결정. 별도 컬럼이면 PRD §11 SQLite 스키마 추가 필요.
   - 의존성: T6.2
 
 - [ ] **T6.4** PRD §7 폴백 트리 6개 분기 통합 점검 + 누락분 보강
@@ -362,13 +367,15 @@
 | Q8 | **골든셋 자료**: 본인 학습자료 5개(PDF 3 + MD 2)는 무엇으로 정할 것인가? 사적 자료 외부 공개 의도 확인. | Phase 6 | T6.5 |
 | Q9 | **LM Studio Context Length 32K 안전성** 실측 — 현재 4096 고정. VRAM 16GB 한계 안에 들어오는지. | Phase 2 이후 | (백로그) |
 | Q10 | **라이선스** 선택 — 개인 프로젝트라 미지정도 가능, MIT/Apache-2.0 등 명시도 가능. | Phase 7 | T7.2 |
+| Q11 | **Reasoning model 토큰 추적**: `qwen/qwen3.5-9b`가 reasoning model이라 `completion_tokens`가 reasoning+answer 합산 (T0.2: 669/701, 95%). SQLite에 `reasoning_tokens` 별도 컬럼(완전 추적) vs 합산만(단순)? Phase 5 JSON 모드에서 reasoning 누설 여부도 T5.1에서 실측. | Phase 5·6 | T5.1, T6.3 |
 
 > 추가 확인 필요 (Open Question으로 승격 가능):
 > - LM Studio `response_format={"type":"json_schema",...}` 지원 여부 — T5.1에서 실측
-> - openai SDK 응답의 `usage.prompt_tokens` / `usage.completion_tokens`가 LM Studio에서 채워지는지 — T6.3에서 실측
+> - ~~openai SDK 응답의 `usage.prompt_tokens` / `usage.completion_tokens`가 LM Studio에서 채워지는지~~ → **해소** (T0.2 실측 ✓ `prompt_tokens=21, completion_tokens=701`)
 
 ---
 
 ## Changelog
 
+- **0.1.1 (2026-05-12)** — Phase 0 완료(T0.1~T0.6 ✓). T0.2 실측에서 **reasoning model 발견** 반영 — T5.1 본문에 reasoning 누설 실측 추가, T6.3 본문에 reasoning_tokens 별도 컬럼 결정(Q11) 추가. Open Question Q11 신규. "추가 확인 필요"의 usage 항목 해소. PRD v0.1.3 / ROADMAP v0.2.1과 동기화.
 - **0.1.0 (2026-05-12)** — 최초 작성. PRD v0.1.2 / ROADMAP v0.2.0 기반. Phase 0~7 총 47 task + 백로그 + Open Questions Q4~Q9. ROADMAP 0.7 DoD의 `[x]` 항목(LLM SDK / Python 버전 / PRD 갱신)은 task 제외.
