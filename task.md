@@ -37,10 +37,11 @@
   - 의존성: (없음)
   - 실측 (2026-05-12): Python 3.12.12. 런타임 — typer 0.25.1, rich 15.0.0, pypdf 6.11.0, pdfplumber 0.11.9, python-frontmatter 1.1.0, pyperclip 1.11.0, python-dotenv 1.2.2, openai 2.36.0. Dev — pytest 9.0.3, pytest-cov 7.1.0, ruff 0.15.12. PRD §11 폴더 구조에 맞춰 uv 기본 `src/stdc/` 레이아웃 → 루트 `stdc/`로 이동(`[tool.uv.build-backend] module-root = ""`).
 
-- [ ] **T0.4** 의존성 import 스모크 + openai SDK로 LM Studio `/v1/models` 통신 검증
+- [x] **T0.4** 의존성 import 스모크 + openai SDK로 LM Studio `/v1/models` 통신 검증
   - 출처: ROADMAP 0.3.2
   - DoD: `uv run python -c "import typer, rich, pypdf, pdfplumber, frontmatter, pyperclip, openai; print('imports ok')"` 정상. `uv run python -c "from openai import OpenAI; c=OpenAI(base_url='http://localhost:1234/v1', api_key='lm-studio'); print([m.id for m in c.models.list().data])"` 가 `qwen/qwen3.5-9b` 포함한 리스트 반환.
   - 의존성: T0.1, T0.3
+  - 실측 (2026-05-12): 7개 모듈 모두 `imports ok`. `/v1/models` 응답 = `['qwen/qwen3.5-9b', 'text-embedding-nomic-embed-text-v1.5']`. PowerShell에서 `-c "..."` 다중 따옴표 이슈로 임시 스크립트 파일로 실행 후 삭제.
 
 - [ ] **T0.5** `.env.example` 작성 (커밋) + `.env`는 gitignore
   - 출처: ROADMAP 0.5 / PRD §11
