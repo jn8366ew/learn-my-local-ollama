@@ -31,10 +31,11 @@
   - DoD: PowerShell here-string으로 `/v1/chat/completions` POST → HTTP 200 + 한국어 두 문장 응답 + VRAM 작업 관리자/`nvidia-smi`에서 16GB 이내. CLAUDE.md Principle #4 가공 없이 기록.
   - 의존성: T0.1
 
-- [ ] **T0.3** uv 프로젝트 초기화 + Python 3.12 pin + 의존성 추가
+- [x] **T0.3** uv 프로젝트 초기화 + Python 3.12 pin + 의존성 추가
   - 출처: ROADMAP 0.3, 0.3.1
   - DoD: `uv init --package --name stdc` + `uv python pin 3.12` → `.python-version`(=3.12), `pyproject.toml`, `uv.lock` 생성. 런타임 의존성 8개(`typer rich pypdf pdfplumber python-frontmatter pyperclip python-dotenv openai`) + dev 3개(`pytest pytest-cov ruff`) 추가. dev 도구 선택은 Q5 미해소 — 일단 ruff 추가, 사용자 반대 시 교체.
   - 의존성: (없음)
+  - 실측 (2026-05-12): Python 3.12.12. 런타임 — typer 0.25.1, rich 15.0.0, pypdf 6.11.0, pdfplumber 0.11.9, python-frontmatter 1.1.0, pyperclip 1.11.0, python-dotenv 1.2.2, openai 2.36.0. Dev — pytest 9.0.3, pytest-cov 7.1.0, ruff 0.15.12. PRD §11 폴더 구조에 맞춰 uv 기본 `src/stdc/` 레이아웃 → 루트 `stdc/`로 이동(`[tool.uv.build-backend] module-root = ""`).
 
 - [ ] **T0.4** 의존성 import 스모크 + openai SDK로 LM Studio `/v1/models` 통신 검증
   - 출처: ROADMAP 0.3.2
