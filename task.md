@@ -27,10 +27,15 @@
   - 의존성: (없음)
   - 실측 (2026-05-12): `lms server status` → "The server is running on port 1234." / `lms ls` → `qwen/qwen3.5-9b 9B qwen35 6.55GB Local ✓ LOADED` + embedding 1개 / `Invoke-WebRequest /v1/models` → HTTP 200 + `data[].id` 에 `qwen/qwen3.5-9b`, `text-embedding-nomic-embed-text-v1.5` 두 개 포함. `lms.exe` 경로: `C:\Users\FAMILY\.lmstudio\bin\lms.exe`.
 
-- [ ] **T0.2** 한국어 `chat/completions` sanity check + VRAM 16GB 내 동작 확인
+- [x] **T0.2** 한국어 `chat/completions` sanity check + VRAM 16GB 내 동작 확인
   - 출처: ROADMAP 0.4.4 / PRD §9 Step 1
   - DoD: PowerShell here-string으로 `/v1/chat/completions` POST → HTTP 200 + 한국어 두 문장 응답 + VRAM 작업 관리자/`nvidia-smi`에서 16GB 이내. CLAUDE.md Principle #4 가공 없이 기록.
   - 의존성: T0.1
+  - 실측 (2026-05-12): HTTP 200 + 한국어 두 문장 응답 정상. `choices[0].message.content` 원문 = `"저는 사용자의 질문에 답변하고 다양한 작업을 도와드리는 인공지능입니다. 궁금한 점이나 도움이 필요하시면 언제든지 편하게 말씀해 주세요."` (잘림 없음, `finish_reason: stop`). `usage` = `prompt_tokens: 21, completion_tokens: 701, total_tokens: 722`. VRAM `nvidia-smi` 16303 MiB total / 호출 전 9106 used / 호출 후 9100 used (≈ 16GB 한도의 56%). model id: `qwen/qwen3.5-9b`.
+  - **추가 발견 (가공없이)**:
+    1. qwen3.5-9b는 **reasoning model** — 응답에 `reasoning_content` 필드 별도 포함. `completion_tokens_details.reasoning_tokens = 669` (총 completion 701 중 669가 thinking trace). 사용자에게 보일 본문은 짧지만 실제 생성량은 ~10배. Phase 5 JSON 모드/Phase 6 토큰 카운트 시 reasoning 토큰 비용을 별도로 추적해야 할 가능성 — Open Question 신규 후보.
+    2. **`usage.prompt_tokens` / `usage.completion_tokens` 둘 다 LM Studio가 채움이 확인됨** — task.md "추가 확인 필요" 섹션의 해당 항목 사전 해소 (T6.3 의존성 해제). `reasoning_tokens`까지 분리해서 줌.
+    3. 응답 본문 앞에 빈 줄 2개(`\n\n`)가 prefix로 옴 — formatter 단계에서 trim 필요 가능성.
 
 - [x] **T0.3** uv 프로젝트 초기화 + Python 3.12 pin + 의존성 추가
   - 출처: ROADMAP 0.3, 0.3.1
