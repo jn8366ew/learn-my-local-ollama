@@ -103,11 +103,20 @@ stdc/
 ## Git Workflow
 
 - **단위**: 한 커밋은 한 가지 논리 변경만. 무관한 변경 섞지 말 것.
-- **메시지 형식**: `<type>: <subject>` (한국어 본문 OK). type: `docs`, `feat`, `fix`, `chore`, `refactor`, `test`.
-- **본문**: Why 1~3줄. What은 짧게 (diff가 이미 보여줌).
+- **메시지 형식**: **기본 한 줄**. `<type>: <subject>` (한국어 OK). type: `docs`, `feat`, `fix`, `chore`, `refactor`, `test`.
+- **본문**: 기본 생략. 추가 맥락이 꼭 필요할 때만 1~2줄 (diff가 What은 보여주므로 Why만).
 - **task ID 링크**: 해당 task가 있으면 메시지 끝에 `(T0.1)` 형식.
 - **승인**: 커밋 전 반드시 사용자 확인. 푸시는 명시 요청 시에만.
 - **stage**: `git add -A` 대신 파일명 명시 (`.env` 등 민감 파일 보호).
+
+### Task 진행 기록 동기화
+
+- task를 완료시키는 커밋이면 **같은 커밋에** 다음을 포함:
+  1. `task.md`의 해당 체크박스 `[ ]` → `[x]`
+  2. task 본문 끝에 `- 완료: YYYY-MM-DD <짧은-SHA>` 한 줄 추가
+- 부분 진행이면 체크박스는 그대로 두고 `- 진행: <짧은-SHA> — <한 줄 메모>` 추가
+- Phase 전체 끝나면 `ROADMAP.md`의 해당 Phase DoD에 `[x]` 표시
+- 버전 릴리스 시 `PRD.md` §1 "상태" 줄 갱신
 
 ---
 
