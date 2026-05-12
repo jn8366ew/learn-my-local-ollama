@@ -55,10 +55,11 @@
   - 의존성: (없음)
   - 실측 (2026-05-12): `.env.example` 생성. 6키 모두 PRD v0.1.2 §11 그대로. `.env` 자체는 미생성 (T0.6 `.gitignore`에 의해 무시되도록 설계). gitignore 자체는 T0.6에서 추가.
 
-- [ ] **T0.6** `.gitignore` 작성 (PRD §2 프라이버시 우선)
+- [x] **T0.6** `.gitignore` 작성 (PRD §2 프라이버시 우선)
   - 출처: ROADMAP 0.6
   - DoD: `.env`, `.venv/`, `__pycache__/`, `*.pyc`, `.pytest_cache/`, `.ruff_cache/`, `.coverage`, `dist/`, `build/`, `*.egg-info/`, `tests/samples/*.pdf`, `tests/samples/*.md` 포함. 골든셋은 사적 자료 가능성 — 기본 무시.
   - 의존성: (없음)
+  - 실측 (2026-05-12): `.gitignore` 생성. ROADMAP 0.6의 12개 항목 + 추가로 `.claude/` (Claude Code 에이전트/메모리 디렉터리 — 로컬 전용)를 무시 목록에 포함. `git status`로 `.claude/`가 untracked → ignored로 전환됨 확인.
 
 ---
 

@@ -1,0 +1,23 @@
+# 환경/시크릿
+.env
+
+# Python / uv
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# 빌드 산출물
+dist/
+build/
+*.egg-info/
+
+# 골든셋 원본 (사적 자료 가능성 — PRD §2 우선순위 2 프라이버시, §7 로그 본문 일부만)
+tests/samples/*.pdf
+tests/samples/*.md
+# 필요 시 tests/samples/.gitkeep만 별도 트래킹 (T6.5에서 결정)
+
+# Claude Code 에이전트/메모리/세션 디렉터리 (로컬 전용)
+.claude/
