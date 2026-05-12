@@ -49,10 +49,11 @@
   - 의존성: T0.1, T0.3
   - 실측 (2026-05-12): 7개 모듈 모두 `imports ok`. `/v1/models` 응답 = `['qwen/qwen3.5-9b', 'text-embedding-nomic-embed-text-v1.5']`. PowerShell에서 `-c "..."` 다중 따옴표 이슈로 임시 스크립트 파일로 실행 후 삭제.
 
-- [ ] **T0.5** `.env.example` 작성 (커밋) + `.env`는 gitignore
+- [x] **T0.5** `.env.example` 작성 (커밋) + `.env`는 gitignore
   - 출처: ROADMAP 0.5 / PRD §11
   - DoD: 6개 키(`LMSTUDIO_BASE_URL`, `LMSTUDIO_API_KEY`, `STDC_DEFAULT_MODEL`, `STDC_MAX_CONTEXT`, `STDC_VAULT_PATH`, `STDC_AUTO_COPY`) 포함. `STDC_MAX_CONTEXT=4096`(LM Studio GUI 현재 설정과 동기화). `STDC_VAULT_PATH`는 빈 값(Q4 확인 필요 — 본인 환경값은 `.env`에만 채움).
   - 의존성: (없음)
+  - 실측 (2026-05-12): `.env.example` 생성. 6키 모두 PRD v0.1.2 §11 그대로. `.env` 자체는 미생성 (T0.6 `.gitignore`에 의해 무시되도록 설계). gitignore 자체는 T0.6에서 추가.
 
 - [ ] **T0.6** `.gitignore` 작성 (PRD §2 프라이버시 우선)
   - 출처: ROADMAP 0.6
