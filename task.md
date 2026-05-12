@@ -21,10 +21,11 @@
 > 출처: ROADMAP Phase 0 / PRD §9 Step 1
 > 목표: 패키지 골격 만들기 전, 로컬 LLM이 한국어로 살아 움직이는 것을 손으로 확인한다.
 
-- [ ] **T0.1** LM Studio 서버 ON + 모델 LOADED + `/v1/models` API 검증
+- [x] **T0.1** LM Studio 서버 ON + 모델 LOADED + `/v1/models` API 검증
   - 출처: ROADMAP 0.4.1, 0.4.2, 0.4.3
   - DoD: `lms server status`가 Running 응답. `lms ls`에서 `qwen/qwen3.5-9b` ✓ LOADED. `curl http://localhost:1234/v1/models`가 200 + `data[].id == "qwen/qwen3.5-9b"` 포함.
   - 의존성: (없음)
+  - 실측 (2026-05-12): `lms server status` → "The server is running on port 1234." / `lms ls` → `qwen/qwen3.5-9b 9B qwen35 6.55GB Local ✓ LOADED` + embedding 1개 / `Invoke-WebRequest /v1/models` → HTTP 200 + `data[].id` 에 `qwen/qwen3.5-9b`, `text-embedding-nomic-embed-text-v1.5` 두 개 포함. `lms.exe` 경로: `C:\Users\FAMILY\.lmstudio\bin\lms.exe`.
 
 - [ ] **T0.2** 한국어 `chat/completions` sanity check + VRAM 16GB 내 동작 확인
   - 출처: ROADMAP 0.4.4 / PRD §9 Step 1
